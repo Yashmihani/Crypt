@@ -2,18 +2,18 @@ import React from 'react'
 
 const BottomNav = ({ activePage, setActivePage, darkMode }) => {
   const tabs = [
-    { id: 'home',      label: 'Home',     icon: '🏠' },
-    { id: 'send',      label: 'Send',     icon: '💸' },
-    { id: 'contacts',  label: 'Contacts', icon: '👥' },
-    { id: 'analytics', label: 'Stats',    icon: '📊' },
-    { id: 'history',   label: 'History',  icon: '📋' },
+    { id: 'home',      label: 'Home',    icon: '🏠' },
+    { id: 'send',      label: 'Send',    icon: '💸' },
+    { id: 'split',     label: 'Split',   icon: '🧾' },
+    { id: 'analytics', label: 'Stats',   icon: '📊' },
+    { id: 'history',   label: 'History', icon: '📋' },
   ]
 
   const navBg = darkMode
     ? 'bg-gray-900 border-gray-700'
     : 'bg-white border-gray-200 shadow-lg'
 
-  const activeColor = 'text-purple-400'
+  const activeColor   = 'text-purple-400'
   const inactiveColor = darkMode ? 'text-gray-500' : 'text-gray-400'
 
   return (

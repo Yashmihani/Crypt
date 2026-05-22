@@ -15,6 +15,7 @@ import QRPayment from './components/QRPayment'
 import Contacts from './components/Contacts'
 import PriceCard from './components/PriceCard'
 import Analytics from './components/Analytics'
+import BillSplit from './components/BillSplit'
 
 function App() {
   const {
@@ -22,10 +23,10 @@ function App() {
     error, connect, disconnect, fetchBalance,
   } = useWallet()
 
-  const [transactions, setTransactions]     = useState([])
-  const [activePage, setActivePage]         = useState('home')
-  const [darkMode, setDarkMode]             = useState(true)
-  const [isLoading, setIsLoading]           = useState(false)
+  const [transactions, setTransactions]       = useState([])
+  const [activePage, setActivePage]           = useState('home')
+  const [darkMode, setDarkMode]               = useState(true)
+  const [isLoading, setIsLoading]             = useState(false)
   const [selectedContact, setSelectedContact] = useState(null)
 
   const isPayPage = window.location.pathname === '/pay'
@@ -108,6 +109,7 @@ function App() {
         />
       )
     }
+    if (activePage === 'split')     return <BillSplit account={account} darkMode={darkMode} />
     if (activePage === 'request')   return <RequestPayment account={account} darkMode={darkMode} />
     if (activePage === 'qr')        return <QRPayment account={account} darkMode={darkMode} />
     if (activePage === 'contacts')  return <Contacts darkMode={darkMode} onSelectContact={handleSelectContact} />
