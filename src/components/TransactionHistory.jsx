@@ -11,10 +11,10 @@ const CATEGORY_MAP = {
 }
 
 const TransactionHistory = ({ transactions, darkMode }) => {
-  const card = darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200 shadow'
+  const card  = darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200 shadow'
   const inner = darkMode ? 'bg-gray-800' : 'bg-gray-50 border border-gray-200'
   const label = darkMode ? 'text-gray-400' : 'text-gray-500'
-  const value = darkMode ? 'text-white' : 'text-gray-900'
+  const value = darkMode ? 'text-white'   : 'text-gray-900'
 
   const getSpendingByCategory = () => {
     const totals = {}
@@ -54,12 +54,12 @@ const TransactionHistory = ({ transactions, darkMode }) => {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-purple-400 text-sm font-semibold">
-                      {amount.toFixed(4)} MATIC
+                      {amount.toFixed(4)}
                     </span>
                     <span className={label + ' text-xs'}>{pct}%</span>
                   </div>
                 </div>
-                <div className={darkMode ? 'bg-gray-700' : 'bg-gray-200' + ' rounded-full h-1.5'}>
+                <div className={(darkMode ? 'bg-gray-700' : 'bg-gray-200') + ' rounded-full h-1.5'}>
                   <div
                     className="bg-purple-500 h-1.5 rounded-full transition-all duration-500"
                     style={{ width: pct + '%' }}
@@ -71,8 +71,8 @@ const TransactionHistory = ({ transactions, darkMode }) => {
         </div>
         <div className={'mt-4 pt-4 border-t ' + (darkMode ? 'border-gray-700' : 'border-gray-200')}>
           <div className="flex justify-between">
-            <span className={label + ' text-sm'}>Total spent</span>
-            <span className={value + ' text-sm font-bold'}>{totalSpent.toFixed(4)} MATIC</span>
+            <span className={label + ' text-sm'}>Total sent</span>
+            <span className={value + ' text-sm font-bold'}>{totalSpent.toFixed(4)}</span>
           </div>
         </div>
       </div>
@@ -82,6 +82,7 @@ const TransactionHistory = ({ transactions, darkMode }) => {
         <div className="space-y-3">
           {transactions.map((tx, index) => {
             const cat = CATEGORY_MAP[tx.category] || CATEGORY_MAP.other
+            const tokenSymbol = tx.token || 'MATIC'
             return (
               <div key={index} className={inner + ' rounded-xl p-4'}>
                 <div className="flex justify-between items-center">
@@ -90,22 +91,18 @@ const TransactionHistory = ({ transactions, darkMode }) => {
                       {cat.icon}
                     </div>
                     <div>
-                      <p className={value + ' text-sm font-medium'}>
-                        {cat.label}
-                      </p>
-                      <p className={label + ' text-xs'}>
-                        To: {shortenAddress(tx.recipient)}
-                      </p>
+                      <p className={value + ' text-sm font-medium'}>{cat.label}</p>
+                      <p className={label + ' text-xs'}>To: {shortenAddress(tx.recipient)}</p>
                       {tx.message && (
                         <p className={label + ' text-xs italic'}>"{tx.message}"</p>
                       )}
-                      <p className={label + ' text-xs'}>
-                        {new Date(tx.timestamp).toLocaleString()}
-                      </p>
+                      <p className={label + ' text-xs'}>{new Date(tx.timestamp).toLocaleString()}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-purple-400 font-semibold">-{tx.amount} MATIC</p>
+                    <p className="text-purple-400 font-semibold text-sm">
+                      -{tx.amount} {tokenSymbol}
+                    </p>
                     <a
                       href={'https://amoy.polygonscan.com/tx/' + tx.hash}
                       target="_blank"

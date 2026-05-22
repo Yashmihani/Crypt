@@ -18,19 +18,14 @@ import Analytics from './components/Analytics'
 
 function App() {
   const {
-    account,
-    balance,
-    isConnecting,
-    error,
-    connect,
-    disconnect,
-    fetchBalance,
+    account, balance, isConnecting,
+    error, connect, disconnect, fetchBalance,
   } = useWallet()
 
-  const [transactions, setTransactions] = useState([])
-  const [activePage, setActivePage] = useState('home')
-  const [darkMode, setDarkMode] = useState(true)
-  const [isLoading, setIsLoading] = useState(false)
+  const [transactions, setTransactions]     = useState([])
+  const [activePage, setActivePage]         = useState('home')
+  const [darkMode, setDarkMode]             = useState(true)
+  const [isLoading, setIsLoading]           = useState(false)
   const [selectedContact, setSelectedContact] = useState(null)
 
   const isPayPage = window.location.pathname === '/pay'
@@ -52,13 +47,14 @@ function App() {
     }
   }, [account])
 
-  const handleTransactionSent = (hash, recipient, amount, message, category) => {
+  const handleTransactionSent = (hash, recipient, amount, message, category, token) => {
     const newTx = {
       hash,
       recipient,
       amount,
-      message: message || 'Payment',
-      category: category || 'other',
+      message:   message  || 'Payment',
+      category:  category || 'other',
+      token:     token    || 'MATIC',
       timestamp: Date.now(),
     }
     setTransactions((prev) => [newTx, ...prev])
@@ -112,35 +108,19 @@ function App() {
         />
       )
     }
-    if (activePage === 'request') {
-      return <RequestPayment account={account} darkMode={darkMode} />
-    }
-    if (activePage === 'qr') {
-      return <QRPayment account={account} darkMode={darkMode} />
-    }
-    if (activePage === 'contacts') {
-      return (
-        <Contacts
-          darkMode={darkMode}
-          onSelectContact={handleSelectContact}
-        />
-      )
-    }
-    if (activePage === 'analytics') {
-      return <Analytics transactions={transactions} darkMode={darkMode} />
-    }
-    if (activePage === 'history') {
-      return <TransactionHistory transactions={transactions} darkMode={darkMode} />
-    }
+    if (activePage === 'request')   return <RequestPayment account={account} darkMode={darkMode} />
+    if (activePage === 'qr')        return <QRPayment account={account} darkMode={darkMode} />
+    if (activePage === 'contacts')  return <Contacts darkMode={darkMode} onSelectContact={handleSelectContact} />
+    if (activePage === 'analytics') return <Analytics transactions={transactions} darkMode={darkMode} />
+    if (activePage === 'history')   return <TransactionHistory transactions={transactions} darkMode={darkMode} />
   }
 
-  const bg = darkMode ? 'bg-gray-950' : 'bg-gray-100'
-  const text = darkMode ? 'text-white' : 'text-gray-900'
+  const bg   = darkMode ? 'bg-gray-950' : 'bg-gray-100'
+  const text = darkMode ? 'text-white'  : 'text-gray-900'
 
   return (
     <div className={'min-h-screen ' + bg + ' ' + text}>
       <ToastContainer theme={darkMode ? 'dark' : 'light'} position="top-right" />
-
       {!account ? (
         <ConnectWallet
           account={account}
@@ -172,11 +152,9 @@ function App() {
               {darkMode ? '☀️' : '🌙'}
             </button>
           </div>
-
           <PageTransition page={activePage}>
             {renderPage()}
           </PageTransition>
-
           <BottomNav
             activePage={activePage}
             setActivePage={setActivePage}

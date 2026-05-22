@@ -15,13 +15,13 @@ const Contacts = ({ darkMode, onSelectContact }) => {
   const itemBg = darkMode ? 'bg-gray-800' : 'bg-gray-50 border border-gray-200'
 
   useEffect(() => {
-    const saved = localStorage.getItem('MATIC-Pay_contacts')
+    const saved = localStorage.getItem('cryptpay_contacts')
     if (saved) setContacts(JSON.parse(saved))
   }, [])
 
   const saveContacts = (updated) => {
     setContacts(updated)
-    localStorage.setItem('MATIC-Pay_contacts', JSON.stringify(updated))
+    localStorage.setItem('cryptpay_contacts', JSON.stringify(updated))
   }
 
   const addContact = () => {
@@ -38,11 +38,7 @@ const Contacts = ({ darkMode, onSelectContact }) => {
       toast.error('Contact already exists')
       return
     }
-    const newContact = {
-      id: Date.now(),
-      name: name.trim(),
-      address,
-    }
+    const newContact = { id: Date.now(), name: name.trim(), address }
     saveContacts([...contacts, newContact])
     setName('')
     setAddress('')
@@ -51,8 +47,7 @@ const Contacts = ({ darkMode, onSelectContact }) => {
   }
 
   const deleteContact = (id) => {
-    const updated = contacts.filter((c) => c.id !== id)
-    saveContacts(updated)
+    saveContacts(contacts.filter((c) => c.id !== id))
     toast.success('Contact deleted')
   }
 
@@ -60,8 +55,6 @@ const Contacts = ({ darkMode, onSelectContact }) => {
     if (!addr) return ''
     return addr.slice(0, 6) + '...' + addr.slice(-4)
   }
-
-  const getInitial = (n) => n.charAt(0).toUpperCase()
 
   return (
     <div className={'border rounded-2xl p-6 mb-6 ' + card}>
@@ -123,7 +116,7 @@ const Contacts = ({ darkMode, onSelectContact }) => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-sm">
-                    {getInitial(contact.name)}
+                    {contact.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
                     <p className={value + ' text-sm font-medium'}>{contact.name}</p>
