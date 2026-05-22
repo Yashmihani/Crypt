@@ -10,23 +10,18 @@ const CATEGORY_MAP = {
   other:    { label: 'Other',    icon: '📦' },
 }
 
-const TransactionHistory = ({ transactions, darkMode }) => {
+const TransactionHistory = ({ transactions, darkMode, onExport }) => {
   const card  = darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200 shadow'
   const inner = darkMode ? 'bg-gray-800' : 'bg-gray-50 border border-gray-200'
   const label = darkMode ? 'text-gray-400' : 'text-gray-500'
   const value = darkMode ? 'text-white'   : 'text-gray-900'
 
-  const getSpendingByCategory = () => {
-    const totals = {}
-    transactions.forEach((tx) => {
-      const cat = tx.category || 'other'
-      totals[cat] = (totals[cat] || 0) + parseFloat(tx.amount)
-    })
-    return totals
-  }
-
   const totalSpent = transactions.reduce((sum, tx) => sum + parseFloat(tx.amount), 0)
-  const spending = getSpendingByCategory()
+  const spending = transactions.reduce((acc, tx) => {
+    const cat = tx.category || 'other'
+    acc[cat] = (acc[cat] || 0) + parseFloat(tx.amount)
+    return acc
+  }, {})
 
   if (transactions.length === 0) {
     return (
@@ -40,7 +35,15 @@ const TransactionHistory = ({ transactions, darkMode }) => {
   return (
     <div className="space-y-4">
       <div className={'border rounded-2xl p-6 ' + card}>
-        <h2 className={'text-lg font-semibold mb-4 ' + value}>Spending Breakdown</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className={'text-lg font-semibold ' + value}>Spending Breakdown</h2>
+          <button
+            onClick={onExport}
+            className="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-all"
+          >
+            📥 Export CSV
+          </button>
+        </div>
         <div className="space-y-3">
           {Object.entries(spending).map(([cat, amount]) => {
             const pct = totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0
@@ -53,17 +56,12 @@ const TransactionHistory = ({ transactions, darkMode }) => {
                     <span className={value + ' text-sm'}>{info.label}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-purple-400 text-sm font-semibold">
-                      {amount.toFixed(4)}
-                    </span>
+                    <span className="text-purple-400 text-sm font-semibold">{amount.toFixed(4)}</span>
                     <span className={label + ' text-xs'}>{pct}%</span>
                   </div>
                 </div>
                 <div className={(darkMode ? 'bg-gray-700' : 'bg-gray-200') + ' rounded-full h-1.5'}>
-                  <div
-                    className="bg-purple-500 h-1.5 rounded-full transition-all duration-500"
-                    style={{ width: pct + '%' }}
-                  />
+                  <div className="bg-purple-500 h-1.5 rounded-full" style={{ width: pct + '%' }} />
                 </div>
               </div>
             )
@@ -93,16 +91,12 @@ const TransactionHistory = ({ transactions, darkMode }) => {
                     <div>
                       <p className={value + ' text-sm font-medium'}>{cat.label}</p>
                       <p className={label + ' text-xs'}>To: {shortenAddress(tx.recipient)}</p>
-                      {tx.message && (
-                        <p className={label + ' text-xs italic'}>"{tx.message}"</p>
-                      )}
+                      {tx.message && <p className={label + ' text-xs italic'}>"{tx.message}"</p>}
                       <p className={label + ' text-xs'}>{new Date(tx.timestamp).toLocaleString()}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-purple-400 font-semibold text-sm">
-                      -{tx.amount} {tokenSymbol}
-                    </p>
+                    <p className="text-purple-400 font-semibold text-sm">-{tx.amount} {tokenSymbol}</p>
                     <a
                       href={'https://amoy.polygonscan.com/tx/' + tx.hash}
                       target="_blank"

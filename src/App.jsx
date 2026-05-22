@@ -16,6 +16,7 @@ import Contacts from './components/Contacts'
 import PriceCard from './components/PriceCard'
 import Analytics from './components/Analytics'
 import BillSplit from './components/BillSplit'
+import ExportCSV from './components/ExportCSV'
 
 function App() {
   const {
@@ -99,22 +100,14 @@ function App() {
         </div>
       )
     }
-    if (activePage === 'send') {
-      return (
-        <SendMatic
-          onTransactionSent={handleTransactionSent}
-          darkMode={darkMode}
-          selectedContact={selectedContact}
-          onClearContact={() => setSelectedContact(null)}
-        />
-      )
-    }
+    if (activePage === 'send')      return <SendMatic onTransactionSent={handleTransactionSent} darkMode={darkMode} selectedContact={selectedContact} onClearContact={() => setSelectedContact(null)} />
     if (activePage === 'split')     return <BillSplit account={account} darkMode={darkMode} />
     if (activePage === 'request')   return <RequestPayment account={account} darkMode={darkMode} />
     if (activePage === 'qr')        return <QRPayment account={account} darkMode={darkMode} />
     if (activePage === 'contacts')  return <Contacts darkMode={darkMode} onSelectContact={handleSelectContact} />
     if (activePage === 'analytics') return <Analytics transactions={transactions} darkMode={darkMode} />
-    if (activePage === 'history')   return <TransactionHistory transactions={transactions} darkMode={darkMode} />
+    if (activePage === 'export')    return <ExportCSV transactions={transactions} darkMode={darkMode} />
+    if (activePage === 'history') return <TransactionHistory transactions={transactions} darkMode={darkMode} onExport={() => setActivePage('export')} />
   }
 
   const bg   = darkMode ? 'bg-gray-950' : 'bg-gray-100'
