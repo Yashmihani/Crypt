@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import useWallet from './hooks/useWallet'
+import useNotifications from './hooks/useNotifications'
 import ConnectWallet from './components/ConnectWallet'
 import WalletInfo from './components/WalletInfo'
 import SendMatic from './components/SendMatic'
@@ -17,12 +18,18 @@ import PriceCard from './components/PriceCard'
 import Analytics from './components/Analytics'
 import BillSplit from './components/BillSplit'
 import ExportCSV from './components/ExportCSV'
+import NotificationCenter from './components/NotificationCenter'
 
 function App() {
   const {
     account, balance, isConnecting,
     error, connect, disconnect, fetchBalance,
   } = useWallet()
+
+  const {
+    permission, notifications, unreadCount,
+    requestPermission, markAllRead, clearAll,
+  } = useNotifications(account)
 
   const [transactions, setTransactions]       = useState([])
   const [activePage, setActivePage]           = useState('home')
@@ -107,7 +114,7 @@ function App() {
     if (activePage === 'contacts')  return <Contacts darkMode={darkMode} onSelectContact={handleSelectContact} />
     if (activePage === 'analytics') return <Analytics transactions={transactions} darkMode={darkMode} />
     if (activePage === 'export')    return <ExportCSV transactions={transactions} darkMode={darkMode} />
-    if (activePage === 'history') return <TransactionHistory transactions={transactions} darkMode={darkMode} onExport={() => setActivePage('export')} />
+    if (activePage === 'history')   return <TransactionHistory transactions={transactions} darkMode={darkMode} onExport={() => setActivePage('export')} />
   }
 
   const bg   = darkMode ? 'bg-gray-950' : 'bg-gray-100'
@@ -137,15 +144,26 @@ function App() {
                 Polygon Amoy Testnet
               </p>
             </div>
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className={
-                'w-10 h-10 rounded-full flex items-center justify-center text-xl transition-all ' +
-                (darkMode ? 'bg-gray-800 hover:bg-gray-700' : 'bg-white hover:bg-gray-200 shadow')
-              }
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </button>
+            <div className="flex items-center gap-2">
+              <NotificationCenter
+                notifications={notifications}
+                unreadCount={unreadCount}
+                permission={permission}
+                onRequestPermission={requestPermission}
+                onMarkAllRead={markAllRead}
+                onClearAll={clearAll}
+                darkMode={darkMode}
+              />
+              <button
+                onClick={() => setDarkMode(!darkMode)}
+                className={
+                  'w-10 h-10 rounded-full flex items-center justify-center text-xl transition-all ' +
+                  (darkMode ? 'bg-gray-800 hover:bg-gray-700' : 'bg-white hover:bg-gray-200 shadow')
+                }
+              >
+                {darkMode ? '☀️' : '🌙'}
+              </button>
+            </div>
           </div>
           <PageTransition page={activePage}>
             {renderPage()}
