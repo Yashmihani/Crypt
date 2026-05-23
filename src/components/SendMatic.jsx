@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { ethers } from 'ethers'
 import { sendPaymentContract } from '../utils/contract'
 import { getProviderAndSigner } from '../utils/ethereum'
@@ -32,16 +32,19 @@ const USDC_ABI = [
 ]
 
 const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContact }) => {
-  const [recipient, setRecipient]   = useState('')
-  const [amount, setAmount]         = useState('')
-  const [message, setMessage]       = useState('')
-  const [category, setCategory]     = useState('other')
-  const [speed, setSpeed]           = useState('normal')
-  const [token, setToken]           = useState('matic')
-  const [gasFee, setGasFee]         = useState(null)
-  const [usdcBalance, setUsdcBalance] = useState(null)
-  const [isSending, setIsSending]   = useState(false)
-  const [txHash, setTxHash]         = useState(null)
+  const [recipient, setRecipient]       = useState('')
+  const [resolvedAddress, setResolvedAddress] = useState('')
+  const [ensName, setEnsName]           = useState('')
+  const [ensStatus, setEnsStatus]       = useState('')
+  const [amount, setAmount]             = useState('')
+  const [message, setMessage]           = useState('')
+  const [category, setCategory]         = useState('other')
+  const [speed, setSpeed]               = useState('normal')
+  const [token, setToken]               = useState('matic')
+  const [gasFee, setGasFee]             = useState(null)
+  const [usdcBalance, setUsdcBalance]   = useState(null)
+  const [isSending, setIsSending]       = useState(false)
+  const [txHash, setTxHash]             = useState(null)
 
   const card  = darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200 shadow'
   const inner = darkMode ? 'bg-gray-800 border-gray-600' : 'bg-gray-100 border-gray-300'
@@ -52,6 +55,7 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
     if (selectedContact) {
       setRecipient(selectedContact.address)
       setMessage('Payment to ' + selectedContact.name)
+      setResolvedAddress(selectedContact.address)
     }
   }, [selectedContact])
 
@@ -69,35 +73,73 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
     fetchUsdcBalance()
   }, [])
 
+  const resolveENS = useCallback(async (input) => {
+    if (!input || !input.endsWith('.eth')) {
+      setResolvedAddress(input)
+      setEnsName('')
+      setEnsStatus('')
+      return
+    }
+    setEnsStatus('resolving')
+    try {
+      const mainnetProvider = new ethers.JsonRpcProvider(
+        'https://eth-mainnet.g.alchemy.com/v2/demo'
+      )
+      const address = await mainnetProvider.resolveName(input)
+      if (address) {
+        setResolvedAddress(address)
+        setEnsName(input)
+        setEnsStatus('resolved')
+        toast.success('ENS resolved: ' + address.slice(0, 6) + '...' + address.slice(-4))
+      } else {
+        setResolvedAddress('')
+        setEnsStatus('not_found')
+        toast.error('ENS name not found')
+      }
+    } catch (err) {
+      setResolvedAddress('')
+      setEnsStatus('error')
+      toast.error('ENS resolution failed')
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (recipient) resolveENS(recipient)
+    }, 800)
+    return () => clearTimeout(timer)
+  }, [recipient, resolveENS])
+
   useEffect(() => {
     const estimateGas = async () => {
-      if (!recipient || !amount || !ethers.isAddress(recipient)) {
+      const addr = resolvedAddress || recipient
+      if (!addr || !amount || !ethers.isAddress(addr)) {
         setGasFee(null)
         return
       }
       try {
         const { provider } = await getProviderAndSigner()
         const feeData = await provider.getFeeData()
-        const gasPrice = feeData.gasPrice
         const gasLimit = BigInt(token === 'matic' ? 21000 : 65000)
         const selectedSpd = SPEEDS.find((s) => s.id === speed)
         const multiplier = BigInt(Math.round(selectedSpd.multiplier * 100))
-        const fee = (gasPrice * gasLimit * multiplier) / BigInt(100)
+        const fee = (feeData.gasPrice * gasLimit * multiplier) / BigInt(100)
         setGasFee(parseFloat(ethers.formatEther(fee)).toFixed(6))
       } catch (err) {
         setGasFee(null)
       }
     }
     estimateGas()
-  }, [recipient, amount, speed, token])
+  }, [recipient, resolvedAddress, amount, speed, token])
 
   const sendToken = async () => {
-    if (!recipient || !amount) {
+    const finalAddress = resolvedAddress || recipient
+    if (!finalAddress || !amount) {
       toast.error('Please fill in all fields')
       return
     }
-    if (!ethers.isAddress(recipient)) {
-      toast.error('Invalid wallet address')
+    if (!ethers.isAddress(finalAddress)) {
+      toast.error('Invalid wallet address or ENS name')
       return
     }
     if (parseFloat(amount) <= 0) {
@@ -114,18 +156,20 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
       let tx
 
       if (token === 'matic') {
-        tx = await sendPaymentContract(recipient, amount, message || 'Payment', gasPrice)
+        tx = await sendPaymentContract(finalAddress, amount, message || 'Payment', gasPrice)
       } else {
         const usdc = new ethers.Contract(TOKENS[1].address, USDC_ABI, signer)
-        const parsedAmount = ethers.parseUnits(amount, 6)
-        tx = await usdc.transfer(recipient, parsedAmount, { gasPrice })
+        tx = await usdc.transfer(finalAddress, ethers.parseUnits(amount, 6), { gasPrice })
         await tx.wait(1)
       }
 
       toast.success('Payment confirmed!')
       setTxHash(tx.hash)
-      onTransactionSent(tx.hash, recipient, amount, message || 'Payment', category, token.toUpperCase())
+      onTransactionSent(tx.hash, finalAddress, amount, message || 'Payment', category, token.toUpperCase())
       setRecipient('')
+      setResolvedAddress('')
+      setEnsName('')
+      setEnsStatus('')
       setAmount('')
       setMessage('')
       setCategory('other')
@@ -143,6 +187,13 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
   }
 
   const selectedToken = TOKENS.find((t) => t.id === token)
+
+  const getENSIndicator = () => {
+    if (ensStatus === 'resolving') return <span className="text-yellow-400 text-xs">🔍 Resolving...</span>
+    if (ensStatus === 'resolved')  return <span className="text-green-400 text-xs">✅ {resolvedAddress.slice(0, 6) + '...' + resolvedAddress.slice(-4)}</span>
+    if (ensStatus === 'not_found') return <span className="text-red-400 text-xs">❌ ENS not found</span>
+    return null
+  }
 
   return (
     <div className={'border rounded-2xl p-6 mb-6 ' + card}>
@@ -192,14 +243,20 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
       </div>
 
       <div className="mb-4">
-        <label className={label + ' text-xs mb-1 block'}>Recipient address</label>
+        <div className="flex items-center justify-between mb-1">
+          <label className={label + ' text-xs'}>Recipient address or ENS</label>
+          {getENSIndicator()}
+        </div>
         <input
           type="text"
-          placeholder="0x..."
+          placeholder="0x... or vitalik.eth"
           value={recipient}
           onChange={(e) => setRecipient(e.target.value)}
           className={'w-full border rounded-xl px-4 py-3 text-sm outline-none font-mono ' + inner + ' ' + value}
         />
+        <p className={label + ' text-xs mt-1'}>
+          Supports ENS names like vitalik.eth
+        </p>
       </div>
 
       <div className="mb-4">
@@ -278,10 +335,10 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
 
       <button
         onClick={sendToken}
-        disabled={isSending}
+        disabled={isSending || ensStatus === 'resolving'}
         className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-purple-900 text-white font-semibold py-4 rounded-xl transition-all"
       >
-        {isSending ? 'Sending...' : 'Send ' + selectedToken.symbol}
+        {isSending ? 'Sending...' : ensStatus === 'resolving' ? 'Resolving ENS...' : 'Send ' + selectedToken.symbol}
       </button>
 
       {txHash && (
