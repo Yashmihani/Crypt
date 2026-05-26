@@ -120,7 +120,7 @@ const SendMatic = ({ onTransactionSent, darkMode, selectedContact, onClearContac
       try {
         const { provider } = await getProviderAndSigner()
         const feeData = await provider.getFeeData()
-        const gasLimit = BigInt(token === 'matic' ? 21000 : 65000)
+        const gasLimit = BigInt(token === 'matic' ? 100000 : 100000)
         const selectedSpd = SPEEDS.find((s) => s.id === speed)
         const multiplier = BigInt(Math.round(selectedSpd.multiplier * 100))
         const fee = (feeData.gasPrice * gasLimit * multiplier) / BigInt(100)

@@ -103,6 +103,7 @@ function App() {
             onDisconnect={disconnect}
             onRefresh={handleRefresh}
             darkMode={darkMode}
+            onNavigate={setActivePage}
           />
         </div>
       )

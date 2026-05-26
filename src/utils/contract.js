@@ -37,15 +37,17 @@ export const getContract = async () => {
 }
 
 // Send payment through contract
-export const sendPaymentContract = async (recipient, amount, message) => {
+export const sendPaymentContract = async (recipient, amount, message, gasPrice) => {
   const contract = await getContract()
-  const tx = await contract.sendPayment(recipient, message, {
+  const txOptions = {
     value: ethers.parseEther(amount),
-  })
+    gasLimit: 100000,
+  }
+  if (gasPrice) txOptions.gasPrice = gasPrice
+  const tx = await contract.sendPayment(recipient, message, txOptions)
   await tx.wait(1)
   return tx
 }
-
 // Get past payment events for an address
 export const getPaymentHistory = async (address) => {
   const { provider } = await getProviderAndSigner()
